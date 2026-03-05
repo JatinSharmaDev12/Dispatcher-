@@ -27,7 +27,7 @@ Include conf.d/variables/custom.vars
 		Header add X-Vhost "publish"
 	</IfModule>
 	<IfModule mod_expires.c>
-      ExpiresActive On
+      ExpiresActive Off
     </IfModule>
 
 	<Directory />
@@ -65,8 +65,6 @@ Include conf.d/variables/custom.vars
 LogLevel rewrite:trace2
 	<IfModule mod_rewrite.c>
 		RewriteEngine	on
-
-
 		Include conf.d/rewrites/rewrite.rules
 		# Rewrite index page internally, pass through (PT)
 		RewriteRule "^(/?)$" "/index.html" [PT]
@@ -76,9 +74,25 @@ LogLevel rewrite:trace2
 
       # HTML: 10 minutes
       <LocationMatch "\.html$">
+        Header always unset Cache-Control
+        Header always unset Expires
+        Header always set Cache-Control "public, max-age=600"
+
+          # Strict CSP: blocks ALL external scripts (cdn.jsdelivr.net will fail)
           Header always unset Content-Security-Policy
           Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; img-src 'self' data:; object-src 'none'; base-uri 'self'"
       </LocationMatch>
 
+       # Mark versioned (fingerprinted) clientlibs
+        SetEnvIfNoCase Request_URI "^/etc\.clientlibs/.*\.[0-9a-fA-F]{8,}\.(css|js)$" IS_CL_VERSIONED=1
+
+        # Versioned clientlibs: 1 month
+        <LocationMatch "^/etc\.clientlibs/.*\.[0-9a-fA-F]{8,}\.(css|js)$">
+          Header always set Cache-Control "public, max-age=2592000, immutable"
+        </LocationMatch>
+
+        <LocationMatch "^/content/dam/.*\.(jpg|jpeg|png|gif|svg|webp|pdf|woff2)$">
+            Header always set Cache-Control "public, max-age=2592000"
+        </LocationMatch>
     </IfModule>
 </VirtualHost>
