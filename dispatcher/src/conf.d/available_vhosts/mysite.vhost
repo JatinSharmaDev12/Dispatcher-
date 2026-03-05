@@ -65,6 +65,7 @@ Include conf.d/variables/custom.vars
 LogLevel rewrite:trace2
 	<IfModule mod_rewrite.c>
 		RewriteEngine	on
+		RewriteMap lc int:tolower
 		Include conf.d/rewrites/rewrite.rules
 		# Rewrite index page internally, pass through (PT)
 		RewriteRule "^(/?)$" "/index.html" [PT]
